@@ -15,7 +15,7 @@ export const PolaroidInspectModal: React.FC<PolaroidInspectModalProps> = ({ phot
 
   return (
     <div
-      className="fixed inset-0 z-40 flex items-end sm:items-center justify-center bg-black/55 sm:p-4"
+      className="fixed inset-0 z-40 flex items-end sm:items-center justify-center bg-black/55 glass-backdrop sm:p-4"
       role="dialog"
       aria-modal="true"
       aria-label="Inspect taped Polaroid"
@@ -23,7 +23,7 @@ export const PolaroidInspectModal: React.FC<PolaroidInspectModalProps> = ({ phot
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="w-full sm:max-w-md surface-float rounded-t-3xl sm:rounded-2xl overflow-hidden flex flex-col"
+        className="w-full sm:max-w-md surface-sheet rounded-t-3xl sm:rounded-2xl overflow-hidden flex flex-col animate-glass-modal"
       >
         <div className="sm:hidden flex justify-center pt-2.5 pb-1">
           <div className="w-10 h-1 rounded-full bg-black/15 dark:bg-white/20" />

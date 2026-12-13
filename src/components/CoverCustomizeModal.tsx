@@ -122,7 +122,7 @@ export const CoverCustomizeModal: React.FC<CoverCustomizeModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-40 flex items-end sm:items-center justify-center bg-black/45 sm:p-4"
+      className="fixed inset-0 z-40 flex items-end sm:items-center justify-center bg-black/48 glass-backdrop sm:p-4"
       role="dialog"
       aria-modal="true"
       aria-label="Customize book cover and guest pen-name"
@@ -130,7 +130,7 @@ export const CoverCustomizeModal: React.FC<CoverCustomizeModalProps> = ({
     >
       <form
         onSubmit={handleSubmit}
-        className="w-full sm:max-w-lg max-h-[92dvh] surface-float rounded-t-3xl sm:rounded-2xl flex flex-col overflow-hidden"
+        className="w-full sm:max-w-lg max-h-[92dvh] surface-sheet rounded-t-3xl sm:rounded-2xl flex flex-col overflow-hidden animate-glass-modal"
       >
         <div className="sm:hidden flex justify-center pt-2.5 pb-1">
           <div className="w-10 h-1 rounded-full bg-black/15 dark:bg-white/20" />

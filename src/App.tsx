@@ -1,4 +1,4 @@
-import React, { Suspense, lazy, useCallback, useEffect, useMemo, useState } from 'react';
+import React, { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { BottomControlDock } from './components/BottomControlDock';
 import { EmptyWallInvitation } from './components/EmptyWallInvitation';
 import { TopNavBar } from './components/TopNavBar';
@@ -33,6 +33,14 @@ import type {
   ThemePreference,
 } from './types/diary';
 import { paperAudio } from './utils/audioFoley';
+import {
+  areNavigationStatesEqual,
+  createHistoryState,
+  isAppHistoryState,
+  resolvePopStateTarget,
+  shouldPopHistoryOnOverlayDismiss,
+  type AppOverlayId,
+} from './utils/navigationHistory';
 import { markQuickTourSeen } from './utils/tourSteps';
 import { WALL_BOOKS_PER_PAGE, paginateWallBooks } from './utils/wallPagination';
 
@@ -165,15 +173,27 @@ export function App() {
     null
   );
 
-  // Modals & status notice
-  const [showPageEditor, setShowPageEditor] = useState(false);
-  const [showCoverEditor, setShowCoverEditor] = useState(false);
-  const [showVisibilityDialog, setShowVisibilityDialog] = useState(false);
-  const [showPolaroidInspect, setShowPolaroidInspect] = useState(false);
-  const [showReaderView, setShowReaderView] = useState(false);
-  const [showMusicModal, setShowMusicModal] = useState(false);
-  const [showQuickTour, setShowQuickTour] = useState(false);
+  // Unified modal / bottom-sheet overlay state (synchronized 1:1 with device Back button)
+  const [activeOverlay, setActiveOverlay] = useState<AppOverlayId>('none');
   const [statusNotice, setStatusNotice] = useState<string | null>(null);
+
+  const showPageEditor = activeOverlay === 'page-editor';
+  const showCoverEditor = activeOverlay === 'cover-editor';
+  const showVisibilityDialog = activeOverlay === 'visibility';
+  const showPolaroidInspect = activeOverlay === 'polaroid';
+  const showReaderView = activeOverlay === 'reader';
+  const showMusicModal = activeOverlay === 'music';
+  const showQuickTour = activeOverlay === 'tour';
+  const mobileToolsOpen = activeOverlay === 'mobile-tools';
+
+  // Hardware Back-button / Browser History tracking refs
+  const historySeqRef = useRef(0);
+  const historyInitializedRef = useRef(false);
+  const isRestoringHistoryRef = useRef(false);
+  const replaceNextHistoryRef = useRef(false);
+  const wallBooksRef = useRef<DiaryBook[]>([]);
+  const readingBookRef = useRef<DiaryBook | null>(null);
+  const modeRef = useRef<AppMode>('wall');
 
   // Music & Atmosphere state
   const [deskSoundtrack, setDeskSoundtrack] = useState<DiarySoundtrack | null>(null);
@@ -254,6 +274,130 @@ export function App() {
         book.spreads.some((sp) => sp.left.mood === moodFilter || sp.right.mood === moodFilter)
     );
   }, [hasCloudSnapshot, cloudWallBooks, localWallBooks, moodFilter]);
+
+  useEffect(() => {
+    wallBooksRef.current = hasCloudSnapshot ? cloudWallBooks : localWallBooks;
+  }, [hasCloudSnapshot, cloudWallBooks, localWallBooks]);
+
+  useEffect(() => {
+    readingBookRef.current = readingBook;
+  }, [readingBook]);
+
+  useEffect(() => {
+    modeRef.current = mode;
+  }, [mode]);
+
+  // Synchronize app tab/book/overlay navigation with device Back button (History API)
+  useEffect(() => {
+    if (typeof window === 'undefined' || !window.history) return;
+
+    if (!historyInitializedRef.current) {
+      historyInitializedRef.current = true;
+      const initial = createHistoryState(0, 'wall', null, 'none');
+      try {
+        window.history.replaceState(initial, '', window.location.href);
+      } catch {
+        // ignore sandbox history errors
+      }
+    }
+
+    const onPopState = (event: PopStateEvent) => {
+      const resolved = resolvePopStateTarget(
+        event.state,
+        wallBooksRef.current,
+        readingBookRef.current
+      );
+      isRestoringHistoryRef.current = true;
+      if (isAppHistoryState(event.state)) {
+        historySeqRef.current = event.state.seq;
+      } else {
+        historySeqRef.current = 0;
+      }
+
+      if (resolved.mode !== modeRef.current) {
+        paperAudio.playBookSettle();
+      }
+      setActiveOverlay(resolved.overlay);
+      setHoveredBook(null);
+
+      if (resolved.mode === 'reading' && resolved.readingBook) {
+        setReadingBook(resolved.readingBook);
+        setMode('reading');
+      } else if (resolved.mode === 'mine') {
+        setMode('mine');
+      } else {
+        setMode('wall');
+        setSoundtrackPlaying((prev) => (deskSoundtrack ? prev : false));
+      }
+    };
+
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, [deskSoundtrack]);
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || !window.history || !historyInitializedRef.current) return;
+
+    if (isRestoringHistoryRef.current) {
+      isRestoringHistoryRef.current = false;
+      replaceNextHistoryRef.current = false;
+      return;
+    }
+
+    const currentReadingId = mode === 'reading' ? (readingBook?.id ?? null) : null;
+    const currentHist = window.history.state;
+    const desired = { mode, readingBookId: currentReadingId, overlay: activeOverlay };
+
+    if (isAppHistoryState(currentHist) && areNavigationStatesEqual(currentHist, desired)) {
+      replaceNextHistoryRef.current = false;
+      return;
+    }
+
+    try {
+      if (replaceNextHistoryRef.current && isAppHistoryState(currentHist)) {
+        replaceNextHistoryRef.current = false;
+        const replaced = createHistoryState(
+          currentHist.seq,
+          mode,
+          currentReadingId,
+          activeOverlay
+        );
+        window.history.replaceState(replaced, '', window.location.href);
+      } else {
+        historySeqRef.current += 1;
+        const pushed = createHistoryState(
+          historySeqRef.current,
+          mode,
+          currentReadingId,
+          activeOverlay
+        );
+        window.history.pushState(pushed, '', window.location.href);
+      }
+    } catch {
+      // ignore restricted history environments
+    }
+  }, [mode, readingBook?.id, activeOverlay]);
+
+  const openOverlay = useCallback(
+    (next: AppOverlayId) => {
+      if (activeOverlay === 'mobile-tools' && next !== 'none' && next !== 'mobile-tools') {
+        replaceNextHistoryRef.current = true;
+      }
+      setActiveOverlay(next);
+    },
+    [activeOverlay]
+  );
+
+  const closeOverlay = useCallback(() => {
+    if (
+      typeof window !== 'undefined' &&
+      shouldPopHistoryOnOverlayDismiss(window.history.state, activeOverlay)
+    ) {
+      window.history.back();
+      return;
+    }
+    setActiveOverlay('none');
+  }, [activeOverlay]);
 
   // Keep currently opened public diary fresh if its author updates it or visitors resonate live
   useEffect(() => {
@@ -408,6 +552,7 @@ export function App() {
   const handleSelectWallBook = useCallback(
     (book: DiaryBook) => {
       paperAudio.playBookSettle();
+      setActiveOverlay('none');
       setHoveredBook(null);
       setDeskSoundtrack(null);
       setPlayerDismissedKey(null);
@@ -427,16 +572,21 @@ export function App() {
   );
 
   const handleSelectWall = useCallback(() => {
+    if (mode !== 'wall') {
+      paperAudio.playBookSettle();
+    }
+    setActiveOverlay('none');
     setMode('wall');
     setHoveredBook(null);
     if (!deskSoundtrack) {
       setSoundtrackPlaying(false);
     }
     refreshWallBooks(moodFilter);
-  }, [deskSoundtrack, moodFilter, refreshWallBooks]);
+  }, [mode, deskSoundtrack, moodFilter, refreshWallBooks]);
 
   const handleSelectMine = useCallback(() => {
     paperAudio.playBookSettle();
+    setActiveOverlay('none');
     setDeskSoundtrack(null);
     setPlayerDismissedKey(null);
     setMode('mine');
@@ -454,24 +604,24 @@ export function App() {
     if (mode === 'reading') {
       handleSelectWall();
     } else if (mode === 'mine') {
-      setShowPageEditor(true);
+      openOverlay('page-editor');
     } else {
       handleSelectMine();
     }
-  }, [mode, handleSelectWall, handleSelectMine]);
+  }, [mode, handleSelectWall, handleSelectMine, openOverlay]);
 
   const handleOpenTour = useCallback(() => {
-    setShowQuickTour(true);
-  }, []);
+    openOverlay('tour');
+  }, [openOverlay]);
 
   const handleCloseTour = useCallback(() => {
     markQuickTourSeen();
-    setShowQuickTour(false);
-  }, []);
+    closeOverlay();
+  }, [closeOverlay]);
 
   const handleStartDiaryFromTour = useCallback(() => {
     markQuickTourSeen();
-    setShowQuickTour(false);
+    replaceNextHistoryRef.current = true;
     handleSelectMine();
   }, [handleSelectMine]);
 
@@ -818,7 +968,7 @@ export function App() {
         <div
           role="status"
           aria-live="polite"
-          className="fixed bottom-[124px] sm:bottom-[84px] left-1/2 -translate-x-1/2 z-30 pointer-events-none px-4 py-2 rounded-xl surface-float text-xs font-medium text-[var(--ink-primary)] whitespace-nowrap max-w-[92vw] truncate"
+          className="fixed bottom-[124px] sm:bottom-[84px] left-1/2 -translate-x-1/2 z-30 pointer-events-none px-4 py-2 rounded-2xl surface-float animate-notice-enter text-xs font-medium text-[var(--ink-primary)] whitespace-nowrap max-w-[92vw] truncate"
         >
           {statusNotice}
         </div>
@@ -836,7 +986,7 @@ export function App() {
               setPlaySessionKey(`play-${Date.now()}`);
               setSoundtrackPlaying(true);
             }}
-            onOpenSettings={() => setShowMusicModal(true)}
+            onOpenSettings={() => openOverlay('music')}
             onDismiss={() => {
               setSoundtrackPlaying(false);
               setDeskSoundtrack(null);
@@ -852,6 +1002,14 @@ export function App() {
         isPortrait={isPortrait}
         mobilePageFocus={mobilePageFocus}
         onChangeMobilePageFocus={setMobilePageFocus}
+        mobileToolsOpen={mobileToolsOpen}
+        onChangeMobileToolsOpen={(open) => {
+          if (open) {
+            openOverlay('mobile-tools');
+          } else {
+            closeOverlay();
+          }
+        }}
         collapsed={dockCollapsed}
         onToggleCollapse={() => setDockCollapsed((c) => !c)}
         isDark={isDark}
@@ -872,19 +1030,19 @@ export function App() {
         spreadIndex={spreadIndex}
         onStepPrev={handleStepPrev}
         onStepNext={handleStepNext}
-        onOpenPageEditor={() => setShowPageEditor(true)}
-        onOpenReaderView={() => setShowReaderView(true)}
-        onOpenMusicModal={() => setShowMusicModal(true)}
+        onOpenPageEditor={() => openOverlay('page-editor')}
+        onOpenReaderView={() => openOverlay('reader')}
+        onOpenMusicModal={() => openOverlay('music')}
         hasActiveMusicOrAmbient={Boolean(showMiniPlayer || activeAmbient !== 'none')}
         resonanceCount={resonanceCount}
         hasResonated={hasResonated}
         onToggleResonance={handleToggleResonance}
         onExportCurrentPagePng={handleExportCurrentPagePng}
-        onInspectPolaroids={() => setShowPolaroidInspect(true)}
-        onOpenCoverEditor={() => setShowCoverEditor(true)}
+        onInspectPolaroids={() => openOverlay('polaroid')}
+        onOpenCoverEditor={() => openOverlay('cover-editor')}
         onAddSpread={handleAddSpread}
         onDeleteSpread={handleDeleteSpread}
-        onRequestVisibilityToggle={() => setShowVisibilityDialog(true)}
+        onRequestVisibilityToggle={() => openOverlay('visibility')}
         onOpenTour={handleOpenTour}
       />
 
@@ -904,7 +1062,7 @@ export function App() {
             onSelectAmbient={handleSelectAmbient}
             onChangeAmbientVolume={handleChangeAmbientVolume}
             onApplySoundtrack={handleApplySoundtrack}
-            onClose={() => setShowMusicModal(false)}
+            onClose={closeOverlay}
           />
         )}
 
@@ -917,7 +1075,7 @@ export function App() {
               paperAudio.playPageTurn(nextIdx > spreadIndex ? 'next' : 'prev');
               setSpreadIndex(nextIdx);
             }}
-            onClose={() => setShowReaderView(false)}
+            onClose={closeOverlay}
           />
         )}
 
@@ -927,7 +1085,7 @@ export function App() {
             spread={currentSpread}
             spreadIndex={spreadIndex}
             initialSide={mobilePageFocus === 'right' ? 'right' : 'left'}
-            onClose={() => setShowPageEditor(false)}
+            onClose={closeOverlay}
             onSaveSpread={handleSaveSpread}
           />
         )}
@@ -937,7 +1095,7 @@ export function App() {
           <CoverCustomizeModal
             book={personalDiary}
             guest={guest}
-            onClose={() => setShowCoverEditor(false)}
+            onClose={closeOverlay}
             onSave={handleSaveCover}
           />
         )}
@@ -948,7 +1106,7 @@ export function App() {
             currentVisibility={personalDiary.visibility}
             bookTitle={personalDiary.title}
             penName={personalDiary.penName}
-            onClose={() => setShowVisibilityDialog(false)}
+            onClose={closeOverlay}
             onConfirm={handleConfirmVisibility}
           />
         )}
@@ -957,7 +1115,7 @@ export function App() {
         {showPolaroidInspect && inspectablePhotos.length > 0 && (
           <PolaroidInspectModal
             photos={inspectablePhotos}
-            onClose={() => setShowPolaroidInspect(false)}
+            onClose={closeOverlay}
           />
         )}
 

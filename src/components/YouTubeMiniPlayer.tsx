@@ -23,8 +23,6 @@ export const YouTubeMiniPlayer: React.FC<YouTubeMiniPlayerProps> = ({
   onOpenSettings,
   onDismiss,
 }) => {
-  // Start collapsed as a sleek single-row audio bar tucked above the 3D book so diary text is never blocked.
-  // Users can expand the video player with one tap to view/control YouTube directly.
   const [expanded, setExpanded] = useState(false);
 
   useEffect(() => {
@@ -49,17 +47,27 @@ export const YouTubeMiniPlayer: React.FC<YouTubeMiniPlayerProps> = ({
       data-testid="youtube-mini-player"
       data-playing={isPlaying ? 'true' : 'false'}
       data-video-id={track.videoId}
-      className="fixed top-[62px] sm:top-[68px] left-1/2 -translate-x-1/2 sm:left-auto sm:translate-x-0 sm:right-6 z-20 w-[calc(100vw-24px)] max-w-[366px] sm:w-[276px] surface-float rounded-2xl overflow-hidden"
+      className="fixed top-[62px] sm:top-[68px] left-1/2 -translate-x-1/2 sm:left-auto sm:translate-x-0 sm:right-6 z-20 w-[calc(100vw-20px)] max-w-[448px] sm:w-[292px] surface-elevated rounded-2xl overflow-hidden animate-bar-enter"
     >
-      {/* Sleek Single-Row Header Strip (Sits cleanly above the 3D book on mobile & desktop) */}
-      <div className="px-3 py-1.5 flex items-center justify-between gap-2">
-        <div className="flex items-center gap-2 min-w-0">
-          <div className="w-8 h-8 rounded-lg surface-subtle flex items-center justify-center shrink-0 text-[var(--accent-primary)]">
-            <Music className="w-4 h-4" />
+      {/* Ultra-slim single-row audio strip that harmonizes with the top bar */}
+      <div className="px-2.5 py-1.5 flex items-center justify-between gap-2">
+        <div className="flex items-center gap-2.5 min-w-0">
+          <div className="w-7 h-7 rounded-lg surface-subtle flex items-center justify-center shrink-0 text-[var(--accent-primary)]">
+            {isPlaying ? (
+              <span className="flex items-end gap-[2px] h-3.5" aria-hidden="true">
+                <span className="w-[2.5px] h-full rounded-full bg-current origin-bottom animate-eq-1" />
+                <span className="w-[2.5px] h-full rounded-full bg-current origin-bottom animate-eq-2" />
+                <span className="w-[2.5px] h-full rounded-full bg-current origin-bottom animate-eq-3" />
+              </span>
+            ) : (
+              <Music className="w-3.5 h-3.5" aria-hidden="true" />
+            )}
           </div>
           <div className="min-w-0 leading-tight">
-            <p className="text-xs font-medium text-[var(--ink-primary)] truncate">{track.title}</p>
-            <p className="text-[10px] text-[var(--ink-muted)] truncate">
+            <p className="text-[12px] font-medium text-[var(--ink-primary)] truncate">
+              {track.title}
+            </p>
+            <p className="text-[10.5px] text-[var(--ink-muted)] truncate">
               {isPlaying ? 'Playing · ' : ''}
               {sourceLabel}
               {track.startSeconds > 0 ? ` · ${formatSecondsToTimestamp(track.startSeconds)}` : ''}
@@ -74,7 +82,7 @@ export const YouTubeMiniPlayer: React.FC<YouTubeMiniPlayerProps> = ({
               onClick={() => onStartPlay()}
               data-testid="mini-player-play-btn"
               aria-label="Play YouTube soundtrack"
-              className="min-w-[36px] min-h-[36px] rounded-lg bg-[var(--accent-primary)] text-[#FAF8F5] flex items-center justify-center"
+              className="min-w-[34px] min-h-[34px] rounded-lg bg-[var(--accent-primary)] text-[#FAF8F5] flex items-center justify-center transition-tactile active:scale-[0.95]"
             >
               <Play className="w-3.5 h-3.5 fill-current" />
             </button>
@@ -85,9 +93,9 @@ export const YouTubeMiniPlayer: React.FC<YouTubeMiniPlayerProps> = ({
               data-testid="mini-player-toggle-video"
               aria-label={expanded ? 'Hide video (keeps audio playing)' : 'Show YouTube player'}
               title={expanded ? 'Hide video' : 'Show YouTube player'}
-              className="min-w-[36px] min-h-[36px] rounded-lg surface-subtle flex items-center justify-center text-[var(--ink-primary)]"
+              className="min-w-[34px] min-h-[34px] rounded-lg surface-subtle flex items-center justify-center text-[var(--ink-primary)] transition-tactile active:scale-[0.95]"
             >
-              {expanded ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
+              {expanded ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
             </button>
           )}
 
@@ -95,7 +103,7 @@ export const YouTubeMiniPlayer: React.FC<YouTubeMiniPlayerProps> = ({
             type="button"
             onClick={onOpenSettings}
             aria-label="Change YouTube song or ambience"
-            className="min-w-[36px] min-h-[36px] rounded-lg flex items-center justify-center text-[var(--ink-muted)] hover:text-[var(--ink-primary)]"
+            className="min-w-[34px] min-h-[34px] rounded-lg flex items-center justify-center text-[var(--ink-muted)] hover:text-[var(--ink-primary)] transition-tactile"
           >
             <SlidersHorizontal className="w-3.5 h-3.5" />
           </button>
@@ -104,14 +112,14 @@ export const YouTubeMiniPlayer: React.FC<YouTubeMiniPlayerProps> = ({
             type="button"
             onClick={onDismiss}
             aria-label="Stop and close soundtrack player"
-            className="min-w-[36px] min-h-[36px] rounded-lg flex items-center justify-center text-[var(--ink-muted)] hover:text-[var(--ink-primary)]"
+            className="min-w-[34px] min-h-[34px] rounded-lg flex items-center justify-center text-[var(--ink-muted)] hover:text-[var(--ink-primary)] transition-tactile"
           >
             <X className="w-3.5 h-3.5" />
           </button>
         </div>
       </div>
 
-      {/* Keep iframe mounted while playing so audio plays instantaneously and continues uninterrupted when collapsed */}
+      {/* Keep iframe mounted while playing so audio plays seamlessly when collapsed */}
       {isPlaying && (
         <div
           className={

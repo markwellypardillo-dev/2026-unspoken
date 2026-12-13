@@ -286,7 +286,7 @@ export const QuickTourModal: React.FC<QuickTourModalProps> = ({ onClose, onStart
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/52 sm:p-6"
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/52 glass-backdrop sm:p-6"
       role="dialog"
       aria-modal="true"
       aria-labelledby="quick-tour-title"
@@ -296,7 +296,7 @@ export const QuickTourModal: React.FC<QuickTourModalProps> = ({ onClose, onStart
       }}
     >
       <div
-        className="w-full sm:max-w-lg max-h-[90dvh] surface-sheet rounded-t-3xl sm:rounded-3xl flex flex-col overflow-hidden"
+        className="w-full sm:max-w-lg max-h-[90dvh] surface-sheet rounded-t-3xl sm:rounded-3xl flex flex-col overflow-hidden animate-glass-modal"
         onTouchStart={(e) => {
           if (e.touches.length !== 1) return;
           touchStartRef.current = { x: e.touches[0].clientX, y: e.touches[0].clientY };

@@ -153,7 +153,7 @@ export const PageEditorModal: React.FC<PageEditorModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-40 flex items-end sm:items-center justify-center bg-black/45 sm:p-4"
+      className="fixed inset-0 z-40 flex items-end sm:items-center justify-center bg-black/48 glass-backdrop sm:p-4"
       role="dialog"
       aria-modal="true"
       aria-label="Edit diary spread"
@@ -161,7 +161,7 @@ export const PageEditorModal: React.FC<PageEditorModalProps> = ({
     >
       <form
         onSubmit={handleSubmit}
-        className="w-full sm:max-w-2xl max-h-[92dvh] surface-float rounded-t-3xl sm:rounded-2xl flex flex-col overflow-hidden"
+        className="w-full sm:max-w-2xl max-h-[92dvh] surface-sheet rounded-t-3xl sm:rounded-2xl flex flex-col overflow-hidden animate-glass-modal"
       >
         {/* Mobile bottom-sheet grab bar */}
         <div className="sm:hidden flex justify-center pt-2.5 pb-1">

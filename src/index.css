@@ -4,30 +4,44 @@
 @layer base {
   :root {
     --surface-canvas: #e5d7c4;
-    --surface-elevated: rgba(252, 249, 244, 0.94);
-    --surface-subtle: #eee6da;
-    --surface-border: rgba(68, 49, 32, 0.12);
-    --surface-inset: rgba(255, 255, 255, 0.72);
-    --ink-primary: #211b16;
-    --ink-muted: #65584b;
+    --surface-elevated: rgba(254, 250, 244, 0.74);
+    --glass-top: rgba(255, 253, 249, 0.84);
+    --glass-bottom: rgba(246, 238, 227, 0.68);
+    --glass-sheet-top: rgba(254, 251, 246, 0.94);
+    --glass-sheet-bottom: rgba(247, 240, 230, 0.9);
+    --glass-specular: rgba(255, 255, 255, 0.9);
+    --glass-inner-rim: rgba(255, 255, 255, 0.5);
+    --surface-subtle: rgba(232, 221, 206, 0.62);
+    --surface-border: rgba(88, 63, 40, 0.14);
+    --surface-inset: rgba(255, 255, 255, 0.85);
+    --ink-primary: #1f1914;
+    --ink-muted: #5f5245;
     --accent-primary: #8b4532;
-    --accent-hover: #723626;
-    --shadow-soft: 0 12px 32px -12px rgba(42, 28, 16, 0.18), 0 2px 8px -2px rgba(42, 28, 16, 0.08);
-    --shadow-float: 0 20px 48px -16px rgba(42, 28, 16, 0.24), 0 4px 12px -4px rgba(42, 28, 16, 0.1);
+    --accent-hover: #733726;
+    --accent-glow: rgba(139, 69, 50, 0.28);
+    --shadow-soft: 0 12px 34px -10px rgba(42, 28, 16, 0.18), 0 2px 8px -2px rgba(42, 28, 16, 0.08);
+    --shadow-float: 0 24px 56px -14px rgba(42, 28, 16, 0.26), 0 6px 18px -4px rgba(42, 28, 16, 0.11);
   }
 
   .dark {
     --surface-canvas: #120d0a;
-    --surface-elevated: rgba(28, 22, 18, 0.92);
-    --surface-subtle: #2b221c;
-    --surface-border: rgba(255, 225, 190, 0.12);
-    --surface-inset: rgba(255, 232, 204, 0.07);
-    --ink-primary: #f3ece2;
-    --ink-muted: #ab9c8e;
+    --surface-elevated: rgba(26, 20, 16, 0.72);
+    --glass-top: rgba(42, 33, 27, 0.78);
+    --glass-bottom: rgba(20, 15, 12, 0.68);
+    --glass-sheet-top: rgba(34, 26, 21, 0.92);
+    --glass-sheet-bottom: rgba(21, 16, 13, 0.9);
+    --glass-specular: rgba(255, 236, 214, 0.18);
+    --glass-inner-rim: rgba(255, 230, 202, 0.08);
+    --surface-subtle: rgba(54, 43, 36, 0.6);
+    --surface-border: rgba(255, 228, 196, 0.14);
+    --surface-inset: rgba(255, 236, 212, 0.14);
+    --ink-primary: #f5eee4;
+    --ink-muted: #b4a596;
     --accent-primary: #cf8460;
-    --accent-hover: #de9572;
-    --shadow-soft: 0 16px 40px -12px rgba(0, 0, 0, 0.56), 0 2px 10px -2px rgba(0, 0, 0, 0.36);
-    --shadow-float: 0 24px 60px -16px rgba(0, 0, 0, 0.74), 0 6px 18px -4px rgba(0, 0, 0, 0.45);
+    --accent-hover: #df9673;
+    --accent-glow: rgba(207, 132, 96, 0.34);
+    --shadow-soft: 0 16px 42px -10px rgba(0, 0, 0, 0.6), 0 2px 10px -2px rgba(0, 0, 0, 0.36);
+    --shadow-float: 0 28px 68px -14px rgba(0, 0, 0, 0.8), 0 8px 22px -4px rgba(0, 0, 0, 0.48);
   }
 
   html,
@@ -49,6 +63,14 @@
   .dark body {
     letter-spacing: 0.01em;
   }
+
+  button:focus-visible,
+  a:focus-visible,
+  input:focus-visible,
+  textarea:focus-visible {
+    outline: 2px solid var(--accent-primary);
+    outline-offset: 2px;
+  }
 }
 
 .font-editorial {
@@ -60,31 +82,63 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* Premium Warm Editorial Glassmorphism Surfaces */
 .surface-elevated {
-  background-color: var(--surface-elevated);
+  background: linear-gradient(155deg, var(--glass-top) 0%, var(--glass-bottom) 100%);
   border: 1px solid var(--surface-border);
-  box-shadow: inset 0 1px 0 var(--surface-inset), var(--shadow-soft);
+  box-shadow:
+    inset 0 1px 0 var(--glass-specular),
+    inset 0 0 0 0.5px var(--glass-inner-rim),
+    var(--shadow-soft);
+  -webkit-backdrop-filter: blur(22px) saturate(165%);
+  backdrop-filter: blur(22px) saturate(165%);
 }
 
 .surface-float {
-  background-color: var(--surface-elevated);
+  background: linear-gradient(155deg, var(--glass-top) 0%, var(--glass-bottom) 100%);
   border: 1px solid var(--surface-border);
-  box-shadow: inset 0 1px 0 var(--surface-inset), var(--shadow-float);
+  box-shadow:
+    inset 0 1px 0 var(--glass-specular),
+    inset 0 0 0 0.5px var(--glass-inner-rim),
+    var(--shadow-float);
+  -webkit-backdrop-filter: blur(26px) saturate(170%);
+  backdrop-filter: blur(26px) saturate(170%);
 }
 
 .surface-sheet {
-  background-color: #fcf9f4;
+  background: linear-gradient(165deg, var(--glass-sheet-top) 0%, var(--glass-sheet-bottom) 100%);
   border: 1px solid var(--surface-border);
-  box-shadow: inset 0 1px 0 var(--surface-inset), var(--shadow-float);
-}
-
-.dark .surface-sheet {
-  background-color: #1c1612;
+  box-shadow:
+    inset 0 1px 0 var(--glass-specular),
+    inset 0 0 0 0.5px var(--glass-inner-rim),
+    var(--shadow-float);
+  -webkit-backdrop-filter: blur(28px) saturate(165%);
+  backdrop-filter: blur(28px) saturate(165%);
 }
 
 .surface-subtle {
   background-color: var(--surface-subtle);
   border: 1px solid var(--surface-border);
+  box-shadow: inset 0 1px 0 var(--glass-inner-rim);
+}
+
+.btn-accent-glass {
+  background: linear-gradient(180deg, var(--accent-primary) 0%, var(--accent-hover) 100%);
+  color: #faf8f5;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.3),
+    0 8px 20px -6px var(--accent-glow);
+}
+
+.btn-accent-glass:hover {
+  filter: brightness(1.05);
+}
+
+.glass-backdrop {
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+  animation: backdropFadeIn 190ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
 .scroll-fade-right {
@@ -93,7 +147,7 @@
 }
 
 .pb-safe {
-  padding-bottom: max(0.65rem, env(safe-area-inset-bottom));
+  padding-bottom: max(0.6rem, env(safe-area-inset-bottom));
 }
 
 .pt-safe {
@@ -111,15 +165,149 @@
 
 .transition-tactile {
   transition:
-    transform 180ms cubic-bezier(0.16, 1, 0.3, 1),
+    transform 180ms cubic-bezier(0.22, 1, 0.36, 1),
     opacity 180ms cubic-bezier(0.16, 1, 0.3, 1),
     background-color 180ms cubic-bezier(0.16, 1, 0.3, 1),
-    color 180ms cubic-bezier(0.16, 1, 0.3, 1);
+    color 180ms cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 180ms cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 180ms cubic-bezier(0.16, 1, 0.3, 1),
+    filter 180ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* Bespoke Compositor-Only Entrance & Tab Animations */
+@keyframes backdropFadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes sheetSlideUp {
+  from {
+    opacity: 0;
+    transform: translateY(26px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes glassModalPop {
+  from {
+    opacity: 0;
+    transform: translateY(18px) scale(0.965);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes dockSwitchEnter {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes floatingBarEnter {
+  from {
+    opacity: 0;
+    transform: translateY(-8px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes tabPillPop {
+  from {
+    transform: scale(0.94);
+    opacity: 0.78;
+  }
+  to {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+@keyframes noticeRise {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.animate-sheet-up {
+  animation: sheetSlideUp 240ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-glass-modal {
+  animation: glassModalPop 230ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-dock-enter {
+  animation: dockSwitchEnter 240ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-bar-enter {
+  animation: floatingBarEnter 220ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-tab-pop {
+  animation: tabPillPop 200ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-notice-enter {
+  animation: noticeRise 200ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes eqPulse {
+  0%, 100% {
+    transform: scaleY(0.35);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+
+.animate-eq-1 {
+  animation: eqPulse 0.9s ease-in-out infinite;
+}
+.animate-eq-2 {
+  animation: eqPulse 0.72s ease-in-out 0.18s infinite;
+}
+.animate-eq-3 {
+  animation: eqPulse 1.05s ease-in-out 0.34s infinite;
 }
 
 @media (prefers-reduced-motion: reduce) {
   .transition-tactile {
     transition: none;
+  }
+  .glass-backdrop,
+  .animate-sheet-up,
+  .animate-glass-modal,
+  .animate-dock-enter,
+  .animate-bar-enter,
+  .animate-tab-pop,
+  .animate-notice-enter,
+  .animate-eq-1,
+  .animate-eq-2,
+  .animate-eq-3 {
+    animation: none;
   }
 }
 

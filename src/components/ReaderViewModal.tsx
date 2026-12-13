@@ -105,13 +105,13 @@ export const ReaderViewModal: React.FC<ReaderViewModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-40 flex items-end sm:items-center justify-center bg-black/55 sm:p-5"
+      className="fixed inset-0 z-40 flex items-end sm:items-center justify-center bg-black/55 glass-backdrop sm:p-5"
       role="dialog"
       aria-modal="true"
       aria-label="Clean text reader view"
       data-testid="reader-view-modal"
     >
-      <div className="w-full sm:max-w-3xl max-h-[92dvh] surface-float rounded-t-3xl sm:rounded-2xl flex flex-col overflow-hidden">
+      <div className="w-full sm:max-w-3xl max-h-[92dvh] surface-sheet rounded-t-3xl sm:rounded-2xl flex flex-col overflow-hidden animate-glass-modal">
         <div className="sm:hidden flex justify-center pt-2.5 pb-1">
           <div className="w-10 h-1 rounded-full bg-black/15 dark:bg-white/20" />
         </div>

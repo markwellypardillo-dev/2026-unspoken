@@ -19,24 +19,29 @@ export const EmptyWallInvitation: React.FC<EmptyWallInvitationProps> = ({
 
   return (
     <div
-      className="fixed inset-x-0 top-[76px] bottom-[92px] sm:top-[96px] sm:bottom-[104px] z-10 pointer-events-none flex items-center justify-center px-4"
+      className="fixed inset-x-0 top-[74px] bottom-[94px] sm:top-[96px] sm:bottom-[104px] z-10 pointer-events-none flex items-center justify-center px-4"
       data-testid="empty-wall-invitation"
     >
       <section
         aria-label="Empty Confession Wall welcome"
-        className="pointer-events-auto w-full max-w-[360px] sm:max-w-md surface-float rounded-3xl p-5 sm:p-7 text-center"
+        className="pointer-events-auto w-full max-w-[356px] sm:max-w-[436px] surface-float rounded-3xl px-6 py-6 sm:px-8 sm:py-8 text-center animate-glass-modal"
       >
-        <p className="text-xs text-[var(--ink-muted)] mb-2">
+        <p className="text-[12px] font-medium text-[var(--ink-muted)] mb-2.5">
           {isFiltered ? `Confession Wall · ${moodFilter}` : '2026 Confession Wall · Open Desk'}
         </p>
 
-        <h1 className="font-editorial text-2xl sm:text-[28px] font-medium leading-tight text-[var(--ink-primary)] [text-wrap:balance] mb-2.5">
+        <div
+          className="w-10 h-px bg-[var(--accent-primary)]/45 mx-auto mb-3.5"
+          aria-hidden="true"
+        />
+
+        <h1 className="font-editorial text-[24px] sm:text-[30px] font-medium leading-[1.18] tracking-tight text-[var(--ink-primary)] [text-wrap:balance] mb-3">
           {isFiltered
             ? `No ${moodFilter} diaries yet`
             : 'The 2026 desk is ready for its first book.'}
         </h1>
 
-        <p className="text-sm leading-relaxed text-[var(--ink-muted)] mb-5">
+        <p className="text-[13.5px] sm:text-sm leading-relaxed text-[var(--ink-muted)] mb-6">
           {isFiltered
             ? `No public book under ${moodFilter} has been placed on the desk yet. Show all moods or start writing your own 2026 diary.`
             : 'A quiet 3D space for what you never said out loud. Keep your hardcover diary private on your device, or publish it here whenever you feel ready.'}
@@ -47,7 +52,7 @@ export const EmptyWallInvitation: React.FC<EmptyWallInvitationProps> = ({
             type="button"
             onClick={onStartDiary}
             data-testid="empty-start-diary-btn"
-            className="min-h-[48px] px-5 rounded-xl bg-[var(--accent-primary)] hover:bg-[var(--accent-hover)] text-[#FAF8F5] text-sm font-medium flex items-center justify-center gap-2 shadow-[var(--shadow-soft)] transition-tactile active:scale-[0.98] whitespace-nowrap"
+            className="min-h-[48px] px-5 rounded-xl btn-accent-glass text-sm font-semibold flex items-center justify-center gap-2 transition-tactile active:scale-[0.97] whitespace-nowrap"
           >
             <Feather className="w-4 h-4 shrink-0" aria-hidden="true" />
             <span>Start My 2026 Diary</span>
