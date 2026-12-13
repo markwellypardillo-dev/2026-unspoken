@@ -45,6 +45,11 @@ export default defineConfig(() => {
                 priority: 25,
               },
               {
+                name: 'firebase-sdk',
+                test: /[\\/]node_modules[\\/](firebase|@firebase)[\\/]/,
+                priority: 22,
+              },
+              {
                 name: 'r3f-engine',
                 test: /[\\/]node_modules[\\/](@react-three|three-stdlib|maath|troika|suspend-react|zustand)[\\/]/,
                 priority: 20,

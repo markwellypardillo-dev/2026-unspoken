@@ -3,6 +3,12 @@ import { BottomControlDock } from './components/BottomControlDock';
 import { EmptyWallInvitation } from './components/EmptyWallInvitation';
 import { TopNavBar } from './components/TopNavBar';
 import {
+  publishOrUpdatePublicDiary,
+  subscribeToPublicWallDiaries,
+  togglePublicDiaryResonance,
+  unpublishPublicDiary,
+} from './services/cloudDiarySync';
+import {
   addSpreadToDiary,
   createDefaultPersonalDiary,
   deleteSpreadFromDiary,
@@ -148,7 +154,9 @@ export function App() {
       createdAt: new Date().toISOString(),
     })
   );
-  const [wallBooks, setWallBooks] = useState<DiaryBook[]>([]);
+  const [localWallBooks, setLocalWallBooks] = useState<DiaryBook[]>([]);
+  const [cloudWallBooks, setCloudWallBooks] = useState<DiaryBook[]>([]);
+  const [hasCloudSnapshot, setHasCloudSnapshot] = useState(false);
   const [readingBook, setReadingBook] = useState<DiaryBook | null>(null);
   const [hoveredBook, setHoveredBook] = useState<DiaryBook | null>(null);
 
@@ -190,10 +198,24 @@ export function App() {
     return () => window.clearTimeout(t);
   }, [statusNotice]);
 
-  // Initialize locked Guest Identity + Personal Diary + Public Wall on mount
+  // Initialize locked Guest Identity + Personal Diary + Live Shared Confession Wall
   const refreshWallBooks = useCallback(async (filter: MoodTag | 'All') => {
     const books = await diaryRepository.listPublicWallDiaries(filter);
-    setWallBooks(books);
+    setLocalWallBooks(books);
+  }, []);
+
+  // Subscribe to real-time shared Firestore Confession Wall (sees books published by any visitor/device immediately)
+  useEffect(() => {
+    const unsubscribe = subscribeToPublicWallDiaries(
+      (liveBooks) => {
+        setCloudWallBooks(liveBooks);
+        setHasCloudSnapshot(true);
+      },
+      () => {
+        // Fallback gracefully to local storage if temporarily offline
+      }
+    );
+    return unsubscribe;
   }, []);
 
   useEffect(() => {
@@ -206,6 +228,12 @@ export function App() {
       if (!mounted) return;
       setPersonalDiary(mine);
       await refreshWallBooks('All');
+      // If this device already published a public diary before cloud sync was enabled, sync it live automatically
+      if (mine.visibility === 'public') {
+        void publishOrUpdatePublicDiary(mine).catch(() => {
+          // ignore transient offline errors on startup
+        });
+      }
     })();
     return () => {
       mounted = false;
@@ -215,6 +243,30 @@ export function App() {
   useEffect(() => {
     refreshWallBooks(moodFilter);
   }, [moodFilter, refreshWallBooks]);
+
+  // Merge live cloud books (authoritative once connected) and apply active 2026 mood filter
+  const wallBooks = useMemo(() => {
+    const source = hasCloudSnapshot ? cloudWallBooks : localWallBooks;
+    if (!moodFilter || moodFilter === 'All') return source;
+    return source.filter(
+      (book) =>
+        book.primaryMood === moodFilter ||
+        book.spreads.some((sp) => sp.left.mood === moodFilter || sp.right.mood === moodFilter)
+    );
+  }, [hasCloudSnapshot, cloudWallBooks, localWallBooks, moodFilter]);
+
+  // Keep currently opened public diary fresh if its author updates it or visitors resonate live
+  useEffect(() => {
+    if (!readingBook || !hasCloudSnapshot) return;
+    const latest = cloudWallBooks.find((b) => b.id === readingBook.id);
+    if (
+      latest &&
+      (latest.updatedAt !== readingBook.updatedAt ||
+        latest.resonanceBase !== readingBook.resonanceBase)
+    ) {
+      setReadingBook(latest);
+    }
+  }, [cloudWallBooks, hasCloudSnapshot, readingBook]);
 
   const wallPagination = useMemo(
     () => paginateWallBooks(wallBooks, wallPageIndex, WALL_BOOKS_PER_PAGE),
@@ -423,6 +475,20 @@ export function App() {
     handleSelectMine();
   }, [handleSelectMine]);
 
+  const syncIfPublic = useCallback(
+    async (saved: DiaryBook): Promise<boolean> => {
+      if (saved.visibility !== 'public') return true;
+      try {
+        await publishOrUpdatePublicDiary(saved);
+        return true;
+      } catch {
+        announceStatus('Saved on this device — live wall sync will retry when online.');
+        return false;
+      }
+    },
+    [announceStatus]
+  );
+
   const handleSaveSpread = async (updatedSpread: DiarySpread) => {
     const nextSpreads = personalDiary.spreads.map((sp, idx) =>
       idx === spreadIndex ? updatedSpread : sp
@@ -434,6 +500,9 @@ export function App() {
     setPersonalDiary(saved);
     if (saved.visibility === 'public') {
       await refreshWallBooks(moodFilter);
+      const synced = await syncIfPublic(saved);
+      if (synced) announceStatus('Spread saved & synced live to the 2026 Confession Wall.');
+      return;
     }
     announceStatus('Spread saved onto your 3D diary.');
   };
@@ -457,6 +526,7 @@ export function App() {
     setPersonalDiary(saved);
     if (saved.visibility === 'public') {
       await refreshWallBooks(moodFilter);
+      await syncIfPublic(saved);
     }
     if (saved.soundtrack) {
       setDeskSoundtrack(null);
@@ -477,6 +547,7 @@ export function App() {
     setSpreadIndex(newSpreadIndex);
     setMobilePageFocus('left');
     paperAudio.playPageTurn('next');
+    await syncIfPublic(saved);
     announceStatus(`Added Spread ${newSpreadIndex + 1}.`);
   };
 
@@ -486,6 +557,7 @@ export function App() {
     const saved = await diaryRepository.savePersonalDiary(diary);
     setPersonalDiary(saved);
     setSpreadIndex(nextSpreadIndex);
+    await syncIfPublic(saved);
     announceStatus('Spread removed.');
   };
 
@@ -498,11 +570,21 @@ export function App() {
     if (updated) {
       setPersonalDiary(updated);
       await refreshWallBooks(moodFilter);
-      announceStatus(
-        nextVisibility === 'public'
-          ? 'Your diary is now Public on the 2026 Confession Wall.'
-          : 'Your diary is now Private and stored only on this device.'
-      );
+      if (nextVisibility === 'public') {
+        try {
+          await publishOrUpdatePublicDiary(updated);
+          announceStatus('Your diary is now live on the shared 2026 Confession Wall.');
+        } catch {
+          announceStatus('Saved locally, but could not reach the live wall. Please try again.');
+        }
+      } else {
+        try {
+          await unpublishPublicDiary(updated.id);
+          announceStatus('Your diary is now Private and removed from the shared wall.');
+        } catch {
+          announceStatus('Set to Private locally — live removal will retry when online.');
+        }
+      }
     }
   };
 
@@ -536,6 +618,7 @@ export function App() {
       const updated = updateDiaryAtmosphere(personalDiary, { ambientSoundscape: soundscape });
       const saved = await diaryRepository.savePersonalDiary(updated);
       setPersonalDiary(saved);
+      await syncIfPublic(saved);
     }
   };
 
@@ -558,6 +641,7 @@ export function App() {
       setPersonalDiary(saved);
       if (saved.visibility === 'public') {
         await refreshWallBooks(moodFilter);
+        await syncIfPublic(saved);
       }
       setDeskSoundtrack(null);
       setSoundtrackPlaying(Boolean(track));
@@ -577,10 +661,16 @@ export function App() {
 
   const handleToggleResonance = () => {
     const bookId = activeBook.id;
-    const next = { ...resonances, [bookId]: !resonances[bookId] };
+    const isNowResonated = !resonances[bookId];
+    const next = { ...resonances, [bookId]: isNowResonated };
     setResonances(next);
     saveDeviceResonances(next);
-    if (next[bookId]) {
+    if (activeBook.visibility === 'public') {
+      void togglePublicDiaryResonance(bookId, isNowResonated ? 1 : -1).catch(() => {
+        // ignore offline resonance errors
+      });
+    }
+    if (isNowResonated) {
       announceStatus('Left a quiet acknowledgment on this diary.');
     }
   };
@@ -633,7 +723,7 @@ export function App() {
     effectiveSoundtrack !== null && playerDismissedKey !== effectiveSoundtrack.key;
 
   const hasResonated = Boolean(resonances[activeBook.id]);
-  const resonanceCount = (activeBook.resonanceBase ?? 12) + (hasResonated ? 1 : 0);
+  const resonanceCount = Math.max(0, activeBook.resonanceBase ?? 0);
 
   const currentSpread = activeBook.spreads[Math.min(activeBook.spreads.length - 1, spreadIndex)];
 

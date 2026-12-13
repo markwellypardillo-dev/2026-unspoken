@@ -310,34 +310,33 @@ export const OpenBook3D: React.FC<OpenBook3DProps> = React.memo(({
       const sign = onRight ? 1 : -1;
       const pts: THREE.Vector3[] = [
         // Anchored beneath top spine headband
-        new THREE.Vector3(sign * 0.014, COVER_THICKNESS + 0.052, -PAGE_H / 2 + 0.02),
-        // Emerges smoothly out of top gutter onto the curved page surface
-        samplePagePt(0.038, 0.93, 0.015),
-        // Flows gracefully along the inner archival margin (never covering body text)
-        samplePagePt(0.068, 0.68, 0.014),
-        samplePagePt(0.095, 0.44, 0.014),
+        new THREE.Vector3(sign * 0.012, COVER_THICKNESS + 0.052, -PAGE_H / 2 + 0.02),
+        // Stays tucked cleanly inside the inner archival spine gutter (never overlapping body text)
+        samplePagePt(0.022, 0.92, 0.014),
+        samplePagePt(0.036, 0.66, 0.013),
+        samplePagePt(0.052, 0.42, 0.013),
         // Sweeps organically across the open lower paper below the written entry
-        samplePagePt(0.20, 0.21, 0.016),
-        samplePagePt(0.32, 0.055, 0.018),
-        samplePagePt(0.37, 0.004, 0.022),
+        samplePagePt(0.145, 0.18, 0.015),
+        samplePagePt(0.26, 0.048, 0.017),
+        samplePagePt(0.31, 0.004, 0.021),
         // Crests cleanly over the bottom paper lip before cascading down onto the desk
-        new THREE.Vector3(sign * (0.395 * PAGE_W), pageBaseY + 0.052, PAGE_H / 2 + 0.042),
-        new THREE.Vector3(sign * (0.425 * PAGE_W), pageBaseY * 0.58, PAGE_H / 2 + 0.115),
-        new THREE.Vector3(sign * (0.448 * PAGE_W), COVER_THICKNESS * 0.46, PAGE_H / 2 + 0.205),
+        new THREE.Vector3(sign * (0.345 * PAGE_W), pageBaseY + 0.05, PAGE_H / 2 + 0.042),
+        new THREE.Vector3(sign * (0.38 * PAGE_W), pageBaseY * 0.58, PAGE_H / 2 + 0.115),
+        new THREE.Vector3(sign * (0.41 * PAGE_W), COVER_THICKNESS * 0.46, PAGE_H / 2 + 0.205),
         // Relaxes onto the sunlit hardwood desk in a gentle S-wave ending in a crisp swallowtail V-cut
-        new THREE.Vector3(sign * (0.472 * PAGE_W), 0.012, PAGE_H / 2 + 0.36),
-        new THREE.Vector3(sign * (0.452 * PAGE_W), 0.01, PAGE_H / 2 + 0.52),
-        new THREE.Vector3(sign * (0.49 * PAGE_W), 0.009, PAGE_H / 2 + 0.69),
+        new THREE.Vector3(sign * (0.435 * PAGE_W), 0.012, PAGE_H / 2 + 0.36),
+        new THREE.Vector3(sign * (0.418 * PAGE_W), 0.01, PAGE_H / 2 + 0.52),
+        new THREE.Vector3(sign * (0.455 * PAGE_W), 0.009, PAGE_H / 2 + 0.69),
       ];
 
       return createDrapedRibbonGeometry({
         points: pts,
-        width: 0.078,
+        width: 0.06,
         lengthSegments: 50,
         widthSegments: 6,
-        notchDepth: 0.102,
-        camber: 0.0048,
-        endTwist: sign * 0.07,
+        notchDepth: 0.092,
+        camber: 0.0042,
+        endTwist: sign * 0.06,
       });
     }
 
@@ -734,15 +733,16 @@ export const OpenBook3D: React.FC<OpenBook3DProps> = React.memo(({
       >
         <meshStandardMaterial
           map={leftTex}
+          emissive="#FFFDF8"
+          emissiveMap={leftTex}
+          emissiveIntensity={0.28}
           normalMap={paperPBR.normalMap}
           normalScale={paperPBR.normalScale}
           roughnessMap={paperPBR.roughnessMap}
           color="#FFFFFF"
           roughness={0.98}
           metalness={0}
-          envMapIntensity={0.14}
-          transparent
-          alphaTest={0.05}
+          envMapIntensity={0.08}
           side={THREE.DoubleSide}
         />
       </mesh>
@@ -768,15 +768,16 @@ export const OpenBook3D: React.FC<OpenBook3DProps> = React.memo(({
       >
         <meshStandardMaterial
           map={rightTex}
+          emissive="#FFFDF8"
+          emissiveMap={rightTex}
+          emissiveIntensity={0.28}
           normalMap={paperPBR.normalMap}
           normalScale={paperPBR.normalScale}
           roughnessMap={paperPBR.roughnessMap}
           color="#FFFFFF"
           roughness={0.98}
           metalness={0}
-          envMapIntensity={0.14}
-          transparent
-          alphaTest={0.05}
+          envMapIntensity={0.08}
           side={THREE.DoubleSide}
         />
       </mesh>
@@ -828,30 +829,32 @@ export const OpenBook3D: React.FC<OpenBook3DProps> = React.memo(({
         <mesh geometry={turnFrontGeom} castShadow receiveShadow renderOrder={7}>
           <meshStandardMaterial
             map={turnFrontTex}
+            emissive="#FFFDF8"
+            emissiveMap={turnFrontTex}
+            emissiveIntensity={0.28}
             normalMap={paperPBR.normalMap}
             normalScale={paperPBR.normalScale}
             roughnessMap={paperPBR.roughnessMap}
             color="#FFFFFF"
             roughness={0.97}
             metalness={0}
-            envMapIntensity={0.14}
-            transparent
-            alphaTest={0.05}
+            envMapIntensity={0.08}
             side={THREE.FrontSide}
           />
         </mesh>
         <mesh geometry={turnBackGeom} castShadow receiveShadow renderOrder={7}>
           <meshStandardMaterial
             map={turnBackTex}
+            emissive="#FFFDF8"
+            emissiveMap={turnBackTex}
+            emissiveIntensity={0.28}
             normalMap={paperPBR.normalMap}
             normalScale={paperPBR.normalScale}
             roughnessMap={paperPBR.roughnessMap}
             color="#FFFFFF"
             roughness={0.97}
             metalness={0}
-            envMapIntensity={0.14}
-            transparent
-            alphaTest={0.05}
+            envMapIntensity={0.08}
             side={THREE.BackSide}
           />
         </mesh>

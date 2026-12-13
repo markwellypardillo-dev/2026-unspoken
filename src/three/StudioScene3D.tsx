@@ -188,17 +188,17 @@ const StudioRig: React.FC<{
         _camLookAt.set(0, 0.06, 0.42);
       }
     } else if (isPortrait) {
-      // Mobile Portrait Reading / My Diary view: fill ~95% of phone width for maximum ink clarity
+      // Mobile Portrait Reading / My Diary view: closer overhead angle fills ~96% of phone width with minimal oblique blur
       if (mobilePageFocus === 'left') {
-        _camTargetPos.set(-0.81, 5.18, 1.92);
-        _camLookAt.set(-0.81, 0.1, 0.14);
+        _camTargetPos.set(-0.81, 4.74, 0.88);
+        _camLookAt.set(-0.81, 0.1, 0.06);
       } else if (mobilePageFocus === 'right') {
-        _camTargetPos.set(0.81, 5.18, 1.92);
-        _camLookAt.set(0.81, 0.1, 0.14);
+        _camTargetPos.set(0.81, 4.74, 0.88);
+        _camLookAt.set(0.81, 0.1, 0.06);
       } else {
         // Full open spread view on portrait phone
-        _camTargetPos.set(0, 10.6, 4.0);
-        _camLookAt.set(0, 0.1, 0.2);
+        _camTargetPos.set(0, 9.8, 2.9);
+        _camLookAt.set(0, 0.1, 0.12);
       }
     } else {
       // Desktop Reading / My Diary view: closer, crisp editorial framing
@@ -300,7 +300,7 @@ const StudioRig: React.FC<{
         <meshBasicMaterial
           map={canopyTex}
           transparent
-          opacity={isDark ? 0.08 : 0.24}
+          opacity={isDark ? 0.05 : mode === 'wall' ? 0.24 : 0.1}
           depthWrite={false}
           polygonOffset
           polygonOffsetFactor={-1}
@@ -424,11 +424,11 @@ export const StudioScene3D: React.FC<StudioScene3DProps> = ({
       <CanvasErrorBoundary fallback={fallbackUi}>
         <Canvas
           frameloop={canvasFrameloop}
-          dpr={isSoftwareGl ? 1 : adaptiveDpr}
+          dpr={adaptiveDpr}
           shadows={!isSoftwareGl}
           camera={{ position: isPortrait ? [0, 6.95, 5.25] : [0, 4.75, 4.65], fov: isPortrait ? 42 : 36, near: 0.1, far: 45 }}
           gl={{
-            antialias: !isSoftwareGl,
+            antialias: !isSoftwareGl || isPortrait,
             powerPreference: 'high-performance',
             toneMapping: THREE.ACESFilmicToneMapping,
             toneMappingExposure: 1.02,

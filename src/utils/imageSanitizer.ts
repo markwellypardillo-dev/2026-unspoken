@@ -225,11 +225,11 @@ export async function sanitizeAndReencodeImage(file: File): Promise<SanitizedIma
           if (b && b.type === 'image/webp') {
             resolve(b);
           } else {
-            canvas.toBlob((jpegBlob) => resolve(jpegBlob), 'image/jpeg', 0.86);
+            canvas.toBlob((jpegBlob) => resolve(jpegBlob), 'image/jpeg', 0.78);
           }
         },
         'image/webp',
-        0.86
+        0.78
       );
     });
 

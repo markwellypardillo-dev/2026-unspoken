@@ -1,7 +1,6 @@
 import * as THREE from 'three';
 import { PROCEDURAL_POLAROID_PREFIX } from '../data/seedDiaries';
 import type { DiaryBook, DiaryPage, PolaroidPhoto } from '../types/diary';
-import { detectSoftwareWebGL } from './webglCapabilities';
 
 interface CacheEntry {
   texture: THREE.CanvasTexture;
@@ -33,8 +32,9 @@ export function disposeAllDiaryTextures(): void {
 }
 
 function getPageCanvasDimensions(): { width: number; height: number } {
-  const isSoft = detectSoftwareWebGL();
-  return isSoft ? { width: 1080, height: 1440 } : { width: 1536, height: 2048 };
+  // 864x1152 (exact 3:4) sits at ~1.05-1.15x texel density on supersampled mobile & desktop,
+  // allowing direct LinearFilter sampling with zero blurry mipmap downsampling!
+  return { width: 864, height: 1152 };
 }
 
 function drawProceduralPolaroidArt(
@@ -347,84 +347,76 @@ function paintDiaryPageCanvas(
 
   ctx.clearRect(0, 0, w, h);
 
-  const cornerR = Math.round(w * 0.026);
-  ctx.save();
-  ctx.beginPath();
-  if (side === 'right') {
-    ctx.moveTo(0, 0);
-    ctx.lineTo(w - cornerR, 0);
-    ctx.quadraticCurveTo(w, 0, w, cornerR);
-    ctx.lineTo(w, h - cornerR);
-    ctx.quadraticCurveTo(w, h, w - cornerR, h);
-    ctx.lineTo(0, h);
-    ctx.closePath();
-  } else {
-    ctx.moveTo(cornerR, 0);
-    ctx.lineTo(w, 0);
-    ctx.lineTo(w, h);
-    ctx.lineTo(cornerR, h);
-    ctx.quadraticCurveTo(0, h, 0, h - cornerR);
-    ctx.lineTo(0, cornerR);
-    ctx.quadraticCurveTo(0, 0, cornerR, 0);
-    ctx.closePath();
-  }
-  ctx.clip();
-
-  // Warm archival cotton-rag paper base with subtle tonal variation
+  // Full opaque archival cotton-rag paper base (no alpha-cutout stair-stepping on 3D page edges)
   const paperGrad = ctx.createLinearGradient(0, 0, w, h);
-  paperGrad.addColorStop(0, '#FAF5EC');
-  paperGrad.addColorStop(0.55, '#F5EFE3');
-  paperGrad.addColorStop(1, '#EFE7D8');
+  paperGrad.addColorStop(0, '#FFFDF9');
+  paperGrad.addColorStop(0.55, '#FCF8F0');
+  paperGrad.addColorStop(1, '#F6EFE2');
   ctx.fillStyle = paperGrad;
   ctx.fillRect(0, 0, w, h);
 
-  // Subtle organic paper fiber speckles & cotton mottling
-  for (let i = 0; i < 620; i++) {
+  // Whisper-light cotton paper speckles (never competing with ink)
+  for (let i = 0; i < 320; i++) {
     const px = (((i * 197 + pageNumber * 53) % 997) / 997) * w;
     const py = (((i * 353 + pageNumber * 71) % 991) / 991) * h;
     ctx.fillStyle =
-      i % 4 === 0 ? 'rgba(130, 114, 94, 0.065)' : 'rgba(168, 152, 130, 0.04)';
-    ctx.fillRect(px, py, i % 5 === 0 ? 3 : 2, 1.5);
+      i % 4 === 0 ? 'rgba(130, 114, 94, 0.04)' : 'rgba(168, 152, 130, 0.025)';
+    ctx.fillRect(px, py, 2, 1.5);
   }
 
-  // Soft outer deckled edge patina
-  const edgeVig = ctx.createRadialGradient(w * 0.5, h * 0.5, w * 0.34, w * 0.5, h * 0.5, w * 0.85);
-  edgeVig.addColorStop(0, 'rgba(120, 100, 78, 0)');
-  edgeVig.addColorStop(1, 'rgba(120, 100, 78, 0.08)');
-  ctx.fillStyle = edgeVig;
-  ctx.fillRect(0, 0, w, h);
-
-  const marginInner = Math.round(w * 0.125);
-  const marginOuter = Math.round(w * 0.088);
+  // Generous inner margin clears the spine gutter & silk bookmark cleanly
+  const marginInner = Math.round(w * 0.13);
+  const marginOuter = Math.round(w * 0.072);
   const leftMargin = side === 'right' ? marginInner : marginOuter;
   const rightMargin = side === 'right' ? marginOuter : marginInner;
   const contentW = w - leftMargin - rightMargin;
 
-  // Header metadata row — crisp archival charcoal
-  const topY = Math.round(h * 0.072);
-  ctx.fillStyle = '#2E2721';
-  ctx.font = `600 ${Math.round(w * 0.025)}px "JetBrains Mono", monospace`;
+  // Header metadata row — solid dark espresso, crisp uniform sans-serif strokes
+  const topY = Math.round(h * 0.076);
+  ctx.fillStyle = '#181410';
+  ctx.font = `700 ${Math.round(w * 0.032)}px "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif`;
   ctx.textAlign = 'left';
   ctx.textBaseline = 'alphabetic';
   const metaText = `${page.date.toUpperCase()}  ·  ${page.mood.toUpperCase()}`;
   ctx.fillText(metaText, leftMargin, topY, contentW);
 
-  ctx.strokeStyle = 'rgba(92, 80, 68, 0.28)';
-  ctx.lineWidth = Math.max(1.5, w * 0.0014);
+  ctx.strokeStyle = 'rgba(56, 46, 36, 0.34)';
+  ctx.lineWidth = Math.max(1.6, w * 0.002);
   ctx.beginPath();
-  ctx.moveTo(leftMargin, topY + Math.round(h * 0.019));
-  ctx.lineTo(w - rightMargin, topY + Math.round(h * 0.019));
+  ctx.moveTo(leftMargin, topY + Math.round(h * 0.02));
+  ctx.lineTo(w - rightMargin, topY + Math.round(h * 0.02));
   ctx.stroke();
 
-  // Ruled or blank archival paper guides (softened so dark ink leaps off the page)
+  // Page Heading — bold obsidian editorial serif, wrapped up to 2 clean lines
+  let headingEndY = Math.round(h * 0.15);
+  if (page.heading) {
+    const headFontPx = Math.round(w * 0.06);
+    const headLineH = Math.round(headFontPx * 1.18);
+    ctx.fillStyle = '#050403';
+    ctx.strokeStyle = 'rgba(5, 4, 3, 0.38)';
+    ctx.lineWidth = Math.max(0.75, w * 0.0009);
+    ctx.lineJoin = 'round';
+    ctx.font = `700 ${headFontPx}px "Fraunces", Georgia, serif`;
+    ctx.textAlign = 'left';
+    const headingLines = wrapLines(ctx, page.heading, contentW, 2);
+    const firstHeadY = Math.round(h * 0.16);
+    headingLines.forEach((hLine, idx) => {
+      const y = firstHeadY + idx * headLineH;
+      ctx.strokeText(hLine, leftMargin, y, contentW);
+      ctx.fillText(hLine, leftMargin, y, contentW);
+      headingEndY = y;
+    });
+  }
+
+  // Subtle archival paper guides
   const hasPhotos = page.photos && page.photos.length > 0;
-  const bodyTopY = Math.round(h * 0.222);
-  const lineH = Math.round(h * (hasPhotos ? 0.042 : 0.046));
-  const bottomLimitY = Math.round(h * 0.905);
+  const bodyTopY = Math.max(Math.round(h * 0.236), headingEndY + Math.round(h * 0.066));
+  const lineH = Math.round(h * (hasPhotos ? 0.052 : 0.057));
+  const bottomLimitY = Math.round(h * 0.896);
 
   if (page.paperStyle === 'ruled') {
-    ctx.strokeStyle = 'rgba(116, 102, 86, 0.16)';
-    ctx.lineWidth = Math.max(1, w * 0.001);
+    ctx.strokeStyle = 'rgba(116, 102, 86, 0.14)';
+    ctx.lineWidth = Math.max(1, w * 0.0012);
     for (let ly = bodyTopY + Math.round(lineH * 0.26); ly < bottomLimitY; ly += lineH) {
       ctx.beginPath();
       ctx.moveTo(leftMargin, ly);
@@ -432,30 +424,25 @@ function paintDiaryPageCanvas(
       ctx.stroke();
     }
   } else {
-    ctx.strokeStyle = 'rgba(116, 102, 86, 0.14)';
-    ctx.lineWidth = Math.max(1, w * 0.001);
+    ctx.strokeStyle = 'rgba(116, 102, 86, 0.12)';
+    ctx.lineWidth = Math.max(1, w * 0.0012);
     ctx.strokeRect(
       leftMargin - 10,
-      Math.round(h * 0.115),
+      Math.round(h * 0.114),
       contentW + 20,
-      Math.round(h * 0.795)
+      Math.round(h * 0.796)
     );
   }
 
-  // Page Heading — rich obsidian ink
-  if (page.heading) {
-    ctx.fillStyle = '#0B0907';
-    ctx.font = `600 ${Math.round(w * 0.05)}px "Fraunces", Georgia, serif`;
-    ctx.textAlign = 'left';
-    ctx.fillText(page.heading, leftMargin, Math.round(h * 0.158), contentW);
-  }
-
-  // Body prose — sturdy Lora 500 fountain-pen ink with subtle stroke reinforcement against mipmap softening
-  const maxBodyLines = hasPhotos ? 8 : 14;
-  ctx.fillStyle = '#0F0C09';
-  ctx.strokeStyle = 'rgba(15, 12, 9, 0.28)';
-  ctx.lineWidth = Math.max(0.45, w * 0.0005);
-  ctx.font = `500 ${Math.round(w * (hasPhotos ? 0.0355 : 0.039))}px "Lora", Georgia, serif`;
+  // Body prose — uniform-stroke Plus Jakarta Sans 600 in pure obsidian black so every letter stays 100% solid & crystal-clear on phones
+  const availableBodyH = (hasPhotos ? Math.round(h * 0.62) : bottomLimitY) - bodyTopY;
+  const maxBodyLines = Math.max(4, Math.min(hasPhotos ? 7 : 11, Math.floor(availableBodyH / lineH) + 1));
+  const bodyFontPx = Math.round(w * (hasPhotos ? 0.043 : 0.047));
+  ctx.fillStyle = '#050403';
+  ctx.strokeStyle = 'rgba(5, 4, 3, 0.26)';
+  ctx.lineWidth = Math.max(0.55, w * 0.00065);
+  ctx.lineJoin = 'round';
+  ctx.font = `600 ${bodyFontPx}px "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif`;
   const lines = wrapLines(ctx, page.body || '', contentW, maxBodyLines);
   lines.forEach((line, idx) => {
     const yPos = bodyTopY + idx * lineH;
@@ -467,29 +454,28 @@ function paintDiaryPageCanvas(
     page.photos.forEach((photo) => {
       const adjustedPhoto = {
         ...photo,
-        y: Math.max(0.75, photo.y),
+        y: Math.max(0.76, photo.y),
       };
       drawPolaroidOnPage(ctx, adjustedPhoto, w, h, onImageReady);
     });
   }
 
   // Crisp page number footer
-  ctx.fillStyle = '#383028';
-  ctx.font = `600 ${Math.round(w * 0.024)}px "JetBrains Mono", monospace`;
+  ctx.fillStyle = '#1E1914';
+  ctx.font = `700 ${Math.round(w * 0.031)}px "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif`;
   ctx.textAlign = side === 'right' ? 'right' : 'left';
   const footerX = side === 'right' ? w - rightMargin : leftMargin;
   ctx.fillText(String(pageNumber).padStart(2, '0'), footerX, Math.round(h * 0.946));
 
-  // Realistic multi-stop curved spine gutter ambient occlusion shadow
-  const gutterW = Math.round(w * 0.19);
+  // Realistic curved spine gutter ambient occlusion shadow (kept strictly in inner gutter)
+  const gutterW = Math.round(w * 0.13);
   const gutterGrad =
     side === 'right'
       ? ctx.createLinearGradient(0, 0, gutterW, 0)
       : ctx.createLinearGradient(w, 0, w - gutterW, 0);
-  gutterGrad.addColorStop(0, 'rgba(28, 20, 14, 0.38)');
-  gutterGrad.addColorStop(0.18, 'rgba(30, 22, 15, 0.19)');
-  gutterGrad.addColorStop(0.45, 'rgba(32, 24, 17, 0.07)');
-  gutterGrad.addColorStop(0.8, 'rgba(32, 24, 17, 0.015)');
+  gutterGrad.addColorStop(0, 'rgba(28, 20, 14, 0.34)');
+  gutterGrad.addColorStop(0.24, 'rgba(30, 22, 15, 0.14)');
+  gutterGrad.addColorStop(0.58, 'rgba(32, 24, 17, 0.04)');
   gutterGrad.addColorStop(1, 'rgba(32, 24, 17, 0)');
   ctx.fillStyle = gutterGrad;
   if (side === 'right') {
@@ -498,12 +484,10 @@ function paintDiaryPageCanvas(
     ctx.fillRect(w - gutterW, 0, gutterW, h);
   }
 
-  // Subtle fore-edge trim shadow
-  ctx.strokeStyle = 'rgba(104, 88, 70, 0.16)';
+  // Subtle deckled fore-edge trim border
+  ctx.strokeStyle = 'rgba(116, 98, 78, 0.22)';
   ctx.lineWidth = 3;
-  ctx.strokeRect(1, 1, w - 2, h - 2);
-
-  ctx.restore();
+  ctx.strokeRect(1.5, 1.5, w - 3, h - 3);
 }
 
 export function getOrBuildPageTexture(
@@ -544,7 +528,9 @@ export function getOrBuildPageTexture(
   const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.SRGBColorSpace;
   texture.anisotropy = Math.min(16, Math.max(1, maxAnisotropy));
-  texture.minFilter = THREE.LinearMipmapLinearFilter;
+  // Disable blurry trilinear mipmap downsampling (which turns thin text gray on mobile screens)
+  texture.generateMipmaps = false;
+  texture.minFilter = THREE.LinearFilter;
   texture.magFilter = THREE.LinearFilter;
 
   const repaint = () => {

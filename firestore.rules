@@ -1,0 +1,219 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Pillar 1: Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Global hardened helper primitives
+    function isValidId(id) {
+      return id is string && id.size() >= 4 && id.size() <= 64 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidHexColor(val) {
+      return val is string && val.size() == 7 && val.matches('^#[0-9a-fA-F]{6}$');
+    }
+
+    function isValidSoundtrack(track) {
+      return track == null || (
+        track is map &&
+        track.keys().hasAll(['videoId', 'title', 'startSeconds']) &&
+        track.keys().hasOnly(['videoId', 'title', 'startSeconds']) &&
+        track.videoId is string &&
+        track.videoId.size() == 11 &&
+        track.videoId.matches('^[a-zA-Z0-9_\\-]{11}$') &&
+        track.title is string &&
+        track.title.size() >= 1 &&
+        track.title.size() <= 80 &&
+        track.startSeconds is int &&
+        track.startSeconds >= 0 &&
+        track.startSeconds <= 43200
+      );
+    }
+
+    function isValidSpreadItem(sp) {
+      return sp is map &&
+        sp.keys().hasAll(['id', 'left', 'right']) &&
+        sp.keys().hasOnly(['id', 'left', 'right']) &&
+        sp.id is string &&
+        sp.id.size() >= 1 &&
+        sp.id.size() <= 64 &&
+        sp.left is map &&
+        sp.right is map;
+    }
+
+    function isValidPublicDiary(data) {
+      return data.keys().hasAll([
+          'id',
+          'ownerId',
+          'penName',
+          'title',
+          'subtitle',
+          'coverMaterial',
+          'coverColor',
+          'foilColor',
+          'primaryMood',
+          'visibility',
+          'ambientSoundscape',
+          'soundtrack',
+          'spreads',
+          'resonanceCount',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id',
+          'ownerId',
+          'penName',
+          'title',
+          'subtitle',
+          'coverMaterial',
+          'coverColor',
+          'foilColor',
+          'primaryMood',
+          'visibility',
+          'ambientSoundscape',
+          'soundtrack',
+          'spreads',
+          'resonanceCount',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        isValidId(data.id) &&
+        isValidId(data.ownerId) &&
+        data.penName is string &&
+        data.penName.size() >= 1 &&
+        data.penName.size() <= 36 &&
+        data.title is string &&
+        data.title.size() >= 1 &&
+        data.title.size() <= 56 &&
+        data.subtitle is string &&
+        data.subtitle.size() <= 96 &&
+        data.coverMaterial in ['leather', 'linen', 'kraft'] &&
+        isValidHexColor(data.coverColor) &&
+        isValidHexColor(data.foilColor) &&
+        data.primaryMood in ['Grateful', 'Letting Go', 'Heartbreak', 'Quiet Hope', 'Growth', 'Unsent'] &&
+        data.visibility == 'public' &&
+        data.ambientSoundscape in ['none', 'rain', 'fireplace', 'vinyl'] &&
+        isValidSoundtrack(data.soundtrack) &&
+        data.spreads is list &&
+        data.spreads.size() >= 1 &&
+        data.spreads.size() <= 12 &&
+        isValidSpreadItem(data.spreads[0]) &&
+        data.resonanceCount is int &&
+        data.resonanceCount >= 0 &&
+        data.resonanceCount <= 1000000 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidDiarySecret(data) {
+      return data.keys().hasAll(['ownerId', 'secret', 'nonce', 'proof', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['ownerId', 'secret', 'nonce', 'proof', 'createdAt', 'updatedAt']) &&
+        isValidId(data.ownerId) &&
+        data.secret is string &&
+        data.secret.size() >= 24 &&
+        data.secret.size() <= 128 &&
+        data.secret.matches('^[a-zA-Z0-9_\\-]+$') &&
+        data.nonce is int &&
+        data.nonce >= 0 &&
+        data.proof is string &&
+        data.proof.size() >= 26 &&
+        data.proof.size() <= 160 &&
+        data.proof == data.secret + '_' + string(data.nonce) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    // Atomic proof that the caller proved possession of the unreadable device secret in the same write batch
+    function hasAtomicOwnershipProof(diaryId, expectedOwnerId) {
+      return existsAfter(/databases/$(database)/documents/diarySecrets/$(diaryId)) &&
+        getAfter(/databases/$(database)/documents/diarySecrets/$(diaryId)).data.ownerId == expectedOwnerId &&
+        getAfter(/databases/$(database)/documents/diarySecrets/$(diaryId)).data.updatedAt == request.time;
+    }
+
+    // Write-only ownership locks: never readable or deletable by any client
+    match /diarySecrets/{diaryId} {
+      allow get, list, delete: if false;
+
+      allow create: if isValidId(diaryId) &&
+        isValidDiarySecret(incoming()) &&
+        incoming().nonce == 0 &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+
+      allow update: if isValidId(diaryId) &&
+        isValidDiarySecret(incoming()) &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().secret == existing().secret &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().nonce > existing().nonce &&
+        incoming().proof == existing().secret + '_' + string(incoming().nonce) &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['nonce', 'proof', 'updatedAt']);
+    }
+
+    // Shared 2026 Public Confession Wall diaries
+    match /publicDiaries/{diaryId} {
+      allow get: if isValidId(diaryId) && (resource == null || existing().visibility == 'public');
+      allow list: if existing().visibility == 'public';
+
+      allow create: if isValidId(diaryId) &&
+        isValidPublicDiary(incoming()) &&
+        incoming().id == diaryId &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        incoming().resonanceCount == 0 &&
+        hasAtomicOwnershipProof(diaryId, incoming().ownerId);
+
+      allow update: if isValidId(diaryId) &&
+        isValidPublicDiary(incoming()) &&
+        incoming().id == existing().id &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().visibility == 'public' && (
+          // Action 1: Owner updates their own published diary content/cover/soundtrack
+          (
+            incoming().updatedAt == request.time &&
+            incoming().resonanceCount == existing().resonanceCount &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'penName',
+              'title',
+              'subtitle',
+              'coverMaterial',
+              'coverColor',
+              'foilColor',
+              'primaryMood',
+              'ambientSoundscape',
+              'soundtrack',
+              'spreads',
+              'updatedAt'
+            ]) &&
+            hasAtomicOwnershipProof(diaryId, existing().ownerId)
+          ) ||
+          // Action 2: Community visitor toggles quiet resonance (+1 or -1)
+          (
+            incoming().updatedAt == existing().updatedAt &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['resonanceCount']) &&
+            (
+              incoming().resonanceCount == existing().resonanceCount + 1 ||
+              (existing().resonanceCount > 0 && incoming().resonanceCount == existing().resonanceCount - 1)
+            )
+          )
+        );
+
+      // Owner unpublishes back to Private (removes from shared Confession Wall)
+      allow delete: if isValidId(diaryId) &&
+        hasAtomicOwnershipProof(diaryId, existing().ownerId);
+    }
+  }
+}

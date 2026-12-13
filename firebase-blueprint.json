@@ -1,0 +1,166 @@
+{
+  "entities": {
+    "PublicDiary": {
+      "title": "PublicDiary",
+      "description": "A publicly published 2026 Unspoken hardcover diary visible on the shared Confession Wall. Never contains private drafts or PII.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Stable document ID matching the Firestore path variable."
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Immutable device guest identifier that created the diary."
+        },
+        "penName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 36,
+          "description": "Public display pen-name or Anonymous."
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 56,
+          "description": "Hardcover book title."
+        },
+        "subtitle": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 96,
+          "description": "Optional book subtitle."
+        },
+        "coverMaterial": {
+          "type": "string",
+          "enum": ["leather", "linen", "kraft"],
+          "description": "Tactile 3D cover material."
+        },
+        "coverColor": {
+          "type": "string",
+          "minLength": 7,
+          "maxLength": 7,
+          "pattern": "^#[0-9a-fA-F]{6}$",
+          "description": "Hex color for hardcover binding."
+        },
+        "foilColor": {
+          "type": "string",
+          "minLength": 7,
+          "maxLength": 7,
+          "pattern": "^#[0-9a-fA-F]{6}$",
+          "description": "Hex color for foil debossed title."
+        },
+        "primaryMood": {
+          "type": "string",
+          "enum": ["Grateful", "Letting Go", "Heartbreak", "Quiet Hope", "Growth", "Unsent"],
+          "description": "2026 emotion tag used for wall filtering."
+        },
+        "visibility": {
+          "type": "string",
+          "enum": ["public"],
+          "description": "Always public inside the publicDiaries collection."
+        },
+        "ambientSoundscape": {
+          "type": "string",
+          "enum": ["none", "rain", "fireplace", "vinyl"],
+          "description": "Optional ambient desk soundscape."
+        },
+        "soundtrack": {
+          "type": "object",
+          "description": "Optional YouTube soundtrack metadata (videoId, title, startSeconds) or null."
+        },
+        "spreads": {
+          "type": "array",
+          "description": "Bounded list of 1 to 12 diary spreads (left and right pages)."
+        },
+        "resonanceCount": {
+          "type": "number",
+          "description": "Anonymous community resonance counter."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when first published."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of latest update."
+        }
+      },
+      "required": [
+        "id",
+        "ownerId",
+        "penName",
+        "title",
+        "subtitle",
+        "coverMaterial",
+        "coverColor",
+        "foilColor",
+        "primaryMood",
+        "visibility",
+        "ambientSoundscape",
+        "soundtrack",
+        "spreads",
+        "resonanceCount",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "DiarySecret": {
+      "title": "DiarySecret",
+      "description": "Write-only ownership proof lock for a guest's published diary using monotonic nonce proofs. Never readable by any client.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "secret": {
+          "type": "string",
+          "minLength": 24,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "nonce": {
+          "type": "number",
+          "description": "Strictly increasing integer nonce preventing partial-update spoofing."
+        },
+        "proof": {
+          "type": "string",
+          "minLength": 26,
+          "maxLength": 160,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Must equal secret + '_' + string(nonce) on every write."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "secret", "nonce", "proof", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/publicDiaries/{diaryId}": {
+      "schema": { "$ref": "#/entities/PublicDiary" },
+      "description": "Publicly published 2026 diaries synced in real time to the shared Confession Wall."
+    },
+    "/diarySecrets/{diaryId}": {
+      "schema": { "$ref": "#/entities/DiarySecret" },
+      "description": "Unreadable write-only device ownership locks preventing anyone else from editing or deleting another guest's published diary."
+    }
+  }
+}

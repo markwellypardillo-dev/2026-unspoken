@@ -20,24 +20,28 @@ export function computeOptimalDprBounds(
   isSoftwareGl: boolean
 ): DprBounds {
   if (isSoftwareGl) {
-    return { initial: 1, min: 1, max: 1 };
+    // Portrait phones have small CSS viewports (~390px), so 1.5x keeps text crisp even in software WebGL
+    return isPortrait
+      ? { initial: 1.5, min: 1.25, max: 1.5 }
+      : { initial: 1, min: 1, max: 1 };
   }
   const safeDpr = Number.isFinite(devicePixelRatio) && devicePixelRatio > 0 ? devicePixelRatio : 1;
   if (isPortrait) {
-    const max = Math.min(safeDpr, 1.45);
-    const initial = Math.max(1, Math.min(safeDpr, 1.35));
+    // Always supersample narrow mobile viewports to >= 1.85x (even on 1x desktop previews) for print-sharp 3D text
+    const max = Math.min(Math.max(safeDpr, 2.0), 2.25);
+    const initial = Math.min(max, Math.max(1.85, safeDpr));
     return {
       initial: Number(initial.toFixed(2)),
-      min: 0.9,
-      max: Number(Math.max(1, max).toFixed(2)),
+      min: 1.5,
+      max: Number(max.toFixed(2)),
     };
   }
-  const max = Math.min(safeDpr, 1.75);
-  const initial = Math.max(1, Math.min(safeDpr, 1.5));
+  const max = Math.min(Math.max(safeDpr, 1.5), 2.0);
+  const initial = Math.min(max, Math.max(1.5, safeDpr));
   return {
     initial: Number(initial.toFixed(2)),
-    min: 1,
-    max: Number(Math.max(1, max).toFixed(2)),
+    min: 1.15,
+    max: Number(max.toFixed(2)),
   };
 }
 
