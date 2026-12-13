@@ -1,0 +1,139 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@layer base {
+  :root {
+    --surface-canvas: #e5d7c4;
+    --surface-elevated: rgba(252, 249, 244, 0.94);
+    --surface-subtle: #eee6da;
+    --surface-border: rgba(68, 49, 32, 0.12);
+    --surface-inset: rgba(255, 255, 255, 0.72);
+    --ink-primary: #211b16;
+    --ink-muted: #65584b;
+    --accent-primary: #8b4532;
+    --accent-hover: #723626;
+    --shadow-soft: 0 12px 32px -12px rgba(42, 28, 16, 0.18), 0 2px 8px -2px rgba(42, 28, 16, 0.08);
+    --shadow-float: 0 20px 48px -16px rgba(42, 28, 16, 0.24), 0 4px 12px -4px rgba(42, 28, 16, 0.1);
+  }
+
+  .dark {
+    --surface-canvas: #120d0a;
+    --surface-elevated: rgba(28, 22, 18, 0.92);
+    --surface-subtle: #2b221c;
+    --surface-border: rgba(255, 225, 190, 0.12);
+    --surface-inset: rgba(255, 232, 204, 0.07);
+    --ink-primary: #f3ece2;
+    --ink-muted: #ab9c8e;
+    --accent-primary: #cf8460;
+    --accent-hover: #de9572;
+    --shadow-soft: 0 16px 40px -12px rgba(0, 0, 0, 0.56), 0 2px 10px -2px rgba(0, 0, 0, 0.36);
+    --shadow-float: 0 24px 60px -16px rgba(0, 0, 0, 0.74), 0 6px 18px -4px rgba(0, 0, 0, 0.45);
+  }
+
+  html,
+  body,
+  #root {
+    height: 100%;
+    height: 100dvh;
+    width: 100%;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    overscroll-behavior: none;
+    background-color: var(--surface-canvas);
+    color: var(--ink-primary);
+    font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .dark body {
+    letter-spacing: 0.01em;
+  }
+}
+
+.font-editorial {
+  font-family: "Fraunces", Georgia, serif;
+}
+
+.font-mono-tabular {
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+.surface-elevated {
+  background-color: var(--surface-elevated);
+  border: 1px solid var(--surface-border);
+  box-shadow: inset 0 1px 0 var(--surface-inset), var(--shadow-soft);
+}
+
+.surface-float {
+  background-color: var(--surface-elevated);
+  border: 1px solid var(--surface-border);
+  box-shadow: inset 0 1px 0 var(--surface-inset), var(--shadow-float);
+}
+
+.surface-sheet {
+  background-color: #fcf9f4;
+  border: 1px solid var(--surface-border);
+  box-shadow: inset 0 1px 0 var(--surface-inset), var(--shadow-float);
+}
+
+.dark .surface-sheet {
+  background-color: #1c1612;
+}
+
+.surface-subtle {
+  background-color: var(--surface-subtle);
+  border: 1px solid var(--surface-border);
+}
+
+.scroll-fade-right {
+  -webkit-mask-image: linear-gradient(to right, #000 84%, transparent 100%);
+  mask-image: linear-gradient(to right, #000 84%, transparent 100%);
+}
+
+.pb-safe {
+  padding-bottom: max(0.65rem, env(safe-area-inset-bottom));
+}
+
+.pt-safe {
+  padding-top: max(0.5rem, env(safe-area-inset-top));
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.transition-tactile {
+  transition:
+    transform 180ms cubic-bezier(0.16, 1, 0.3, 1),
+    opacity 180ms cubic-bezier(0.16, 1, 0.3, 1),
+    background-color 180ms cubic-bezier(0.16, 1, 0.3, 1),
+    color 180ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .transition-tactile {
+    transition: none;
+  }
+}
+
+/* Custom subtle scrollbars inside modals */
+.editorial-scroll::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.editorial-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.editorial-scroll::-webkit-scrollbar-thumb {
+  background: rgba(120, 110, 100, 0.28);
+  border-radius: 9999px;
+}

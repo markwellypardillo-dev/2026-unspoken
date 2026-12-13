@@ -1,0 +1,81 @@
+import React from 'react';
+import { Compass, Feather, RotateCcw } from 'lucide-react';
+import type { MoodTag } from '../types/diary';
+
+interface EmptyWallInvitationProps {
+  moodFilter: MoodTag | 'All';
+  onStartDiary: () => void;
+  onOpenTour: () => void;
+  onResetMoodFilter: () => void;
+}
+
+export const EmptyWallInvitation: React.FC<EmptyWallInvitationProps> = ({
+  moodFilter,
+  onStartDiary,
+  onOpenTour,
+  onResetMoodFilter,
+}) => {
+  const isFiltered = moodFilter !== 'All';
+
+  return (
+    <div
+      className="fixed inset-x-0 top-[76px] bottom-[92px] sm:top-[96px] sm:bottom-[104px] z-10 pointer-events-none flex items-center justify-center px-4"
+      data-testid="empty-wall-invitation"
+    >
+      <section
+        aria-label="Empty Confession Wall welcome"
+        className="pointer-events-auto w-full max-w-[360px] sm:max-w-md surface-float rounded-3xl p-5 sm:p-7 text-center"
+      >
+        <p className="text-xs text-[var(--ink-muted)] mb-2">
+          {isFiltered ? `Confession Wall · ${moodFilter}` : '2026 Confession Wall · Open Desk'}
+        </p>
+
+        <h1 className="font-editorial text-2xl sm:text-[28px] font-medium leading-tight text-[var(--ink-primary)] [text-wrap:balance] mb-2.5">
+          {isFiltered
+            ? `No ${moodFilter} diaries yet`
+            : 'The 2026 desk is ready for its first book.'}
+        </h1>
+
+        <p className="text-sm leading-relaxed text-[var(--ink-muted)] mb-5">
+          {isFiltered
+            ? `No public book under ${moodFilter} has been placed on the desk yet. Show all moods or start writing your own 2026 diary.`
+            : 'A quiet 3D space for what you never said out loud. Keep your hardcover diary private on your device, or publish it here whenever you feel ready.'}
+        </p>
+
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-center gap-2.5">
+          <button
+            type="button"
+            onClick={onStartDiary}
+            data-testid="empty-start-diary-btn"
+            className="min-h-[48px] px-5 rounded-xl bg-[var(--accent-primary)] hover:bg-[var(--accent-hover)] text-[#FAF8F5] text-sm font-medium flex items-center justify-center gap-2 shadow-[var(--shadow-soft)] transition-tactile active:scale-[0.98] whitespace-nowrap"
+          >
+            <Feather className="w-4 h-4 shrink-0" aria-hidden="true" />
+            <span>Start My 2026 Diary</span>
+          </button>
+
+          {isFiltered ? (
+            <button
+              type="button"
+              onClick={onResetMoodFilter}
+              data-testid="empty-reset-mood-btn"
+              className="min-h-[48px] px-4 rounded-xl surface-subtle text-sm font-medium text-[var(--ink-primary)] flex items-center justify-center gap-2 transition-tactile active:scale-[0.98] whitespace-nowrap"
+            >
+              <RotateCcw className="w-4 h-4 text-[var(--ink-muted)] shrink-0" aria-hidden="true" />
+              <span>Show All Moods</span>
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={onOpenTour}
+              data-testid="empty-open-tour-btn"
+              className="min-h-[48px] px-4 rounded-xl surface-subtle text-sm font-medium text-[var(--ink-primary)] flex items-center justify-center gap-2 transition-tactile active:scale-[0.98] whitespace-nowrap"
+            >
+              <Compass className="w-4 h-4 text-[var(--accent-primary)] shrink-0" aria-hidden="true" />
+              <span>Quick Tour</span>
+            </button>
+          )}
+        </div>
+      </section>
+    </div>
+  );
+};

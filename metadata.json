@@ -1,0 +1,8 @@
+{
+  "name": "2026 Unspoken",
+  "description": "A tactile 3D confession wall and personal diary for expressing 2026 emotions, writing journal spreads, attaching Polaroid photos, and choosing private or public visibility.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
